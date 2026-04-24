@@ -18,6 +18,7 @@ class PoissonVAEModule(pl.LightningModule):
         gamma: float,
         weight_decay: float,
         lr_schedule: list,
+        beta: float,
         decoder_num_layers: int, 
         encoder_num_layers: int,
     ) -> None:
@@ -33,6 +34,7 @@ class PoissonVAEModule(pl.LightningModule):
         self.latent_dim = latent_dim
 
         self.poisson_loss = nn.PoissonNLLLoss(log_input=False)
+        self.beta = beta
         self.num_neurons = num_neurons
         self.model = PoissonVAE(
             num_neurons=num_neurons,
@@ -56,9 +58,8 @@ class PoissonVAEModule(pl.LightningModule):
         losses = self.step(batch)
         train_loss = 0
         # TODO: possibly add beta VAE control
-        beta = 1
         train_loss += losses["p_nll"] 
-        train_loss += beta * losses['kl']
+        train_loss += self.beta * losses['kl']
 
         self.log(
             "train_loss",
@@ -74,7 +75,7 @@ class PoissonVAEModule(pl.LightningModule):
             losses['p_nll'],
             on_step=False,
             on_epoch=True,
-            prog_bar=True,
+            prog_bar=False,
             logger=True,
         )
         self.log(
@@ -82,9 +83,19 @@ class PoissonVAEModule(pl.LightningModule):
             losses['kl'],
             on_step=False,
             on_epoch=True,
+            prog_bar=False,
+            logger=True,
+        )
+        
+        self.log(
+            "bps_train",
+            losses['bps'],
+            on_step=False,
+            on_epoch=True,
             prog_bar=True,
             logger=True,
         )
+        
 
         return train_loss
 
@@ -95,6 +106,8 @@ class PoissonVAEModule(pl.LightningModule):
         
         # TODO: actually code the poisson loss myself for lols
         losses['p_nll'] =  self.poisson_loss(rate_preds, batch['spikes'])
+        
+        losses['bps'] = self.bits_per_spike(rate_preds, batch['spikes'])
         
         # TODO: db check this is actually right for KL
         trace = torch.sum(torch.exp(logvar), dim=1)
@@ -107,7 +120,7 @@ class PoissonVAEModule(pl.LightningModule):
         losses = self.step(batch)
         val_loss = 0
         val_loss += losses["p_nll"] 
-        val_loss -= losses['kl']
+        val_loss += self.beta * losses['kl']
         self.log(
             "val_loss",
             val_loss,
@@ -122,7 +135,7 @@ class PoissonVAEModule(pl.LightningModule):
             on_step=False,
             on_epoch=True,
             prog_bar=False,
-            logger=True,
+            logger=False,
         )
         self.log(
             "kl_val",
@@ -130,6 +143,15 @@ class PoissonVAEModule(pl.LightningModule):
             on_step=False,
             on_epoch=True,
             prog_bar=False,
+            logger=True,
+        )
+        
+        self.log(
+            "bps_val",
+            losses['bps'],
+            on_step=False,
+            on_epoch=True,
+            prog_bar=True,
             logger=True,
         )
         return val_loss

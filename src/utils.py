@@ -78,6 +78,7 @@ def load_module_from_config(cfg):
         lr_schedule=cfg.lr_schedule,
         latent_dim=cfg.latent_dim,
         weight_decay=cfg.weight_decay,
+        beta=cfg.beta,
         num_neurons=cfg.num_neurons,  
         decoder_num_layers=cfg.decoder_num_layers,
         encoder_num_layers=cfg.encoder_num_layers,
