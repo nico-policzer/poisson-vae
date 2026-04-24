@@ -82,6 +82,7 @@ def load_module_from_config(cfg):
         num_neurons=cfg.num_neurons,  
         decoder_num_layers=cfg.decoder_num_layers,
         encoder_num_layers=cfg.encoder_num_layers,
+        hidden_size=cfg.hidden_size,
     )
     return module
 

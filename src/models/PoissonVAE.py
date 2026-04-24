@@ -11,11 +11,15 @@ class MLPDecoder(torch.nn.Module):
         latent_dim,
         num_neurons,
         num_layers,
+        hidden_size,
       ):
       super().__init__()
-      decoder_dims = list(
-          np.linspace(latent_dim, num_neurons, num_layers, dtype=int)
-      )
+      # decoder_dims = list(
+      #     np.linspace(latent_dim, num_neurons, num_layers, dtype=int)
+      # )
+      decoder_dims = list(np.full(num_layers, hidden_size))
+      decoder_dims[0] = latent_dim
+      decoder_dims[-1] = num_neurons
 
       self.encoder = MLP(decoder_dims)
 
@@ -47,11 +51,12 @@ class MLPEncoder(torch.nn.Module):
         latent_dim,
         num_neurons,
         num_layers,
+        hidden_size
     ):
       super().__init__()
-      encoder_dims = list(
-          np.linspace(num_neurons, latent_dim, num_layers, dtype=int)
-      )
+      encoder_dims = list(np.full(num_layers, hidden_size))
+      encoder_dims[0] = num_neurons
+      encoder_dims[-1] = latent_dim
 
       self.encoder = MLP(encoder_dims)
     def forward(self, x):
@@ -63,13 +68,14 @@ class VAEEncoder(torch.nn.Module):
         latent_dim,
         num_neurons,
         num_layers,
+        hidden_size,
     ):
       super().__init__()
       
       # TODO: separate layer nums for mu and var?
       
-      self.mu_net = MLPEncoder(latent_dim, num_neurons, num_layers)
-      self.var_net =  MLPEncoder(latent_dim, num_neurons, num_layers)
+      self.mu_net = MLPEncoder(latent_dim, num_neurons, num_layers, hidden_size)
+      self.var_net =  MLPEncoder(latent_dim, num_neurons, num_layers, hidden_size)
       
   def forward(self, x):
     return self.mu_net(x), self.var_net(x)
@@ -81,6 +87,7 @@ class PoissonVAE(nn.Module):
         num_neurons: int,
         decoder_num_layers: int,
         latent_dim: int,
+        hidden_size: int,
     ) -> None:
         super().__init__()
         self.encoder_num_layers = encoder_num_layers 
@@ -89,19 +96,25 @@ class PoissonVAE(nn.Module):
         self.latent_dim = latent_dim
         
         # init encoder and decoder
-        self.encoder = VAEEncoder(latent_dim, num_neurons, encoder_num_layers)
-        self.decoder = MLPDecoder(latent_dim, num_neurons, decoder_num_layers)
+        self.encoder = VAEEncoder(latent_dim, num_neurons, encoder_num_layers, hidden_size)
+        self.decoder = MLPDecoder(latent_dim, num_neurons, decoder_num_layers, hidden_size)
         self.soft_plus = torch.nn.Softplus()
+        print(self)
+        breakpoint()
 
     def forward(self, batch):
       mu, logvar = self.encoder(batch)
-      
       e = torch.normal(torch.zeros_like(mu), torch.ones_like(logvar))
       # draw e from N(O, I)
       z = mu + torch.exp(0.5 * logvar)
-      # we use softplus as rates are always > 0
       rate_preds = self.soft_plus(self.decoder(z))
-      
       return rate_preds, mu, logvar
+    
+    def sample_z(self, batch):
+      mu, logvar = self.encoder(batch)
+      e = torch.normal(torch.zeros_like(mu), torch.ones_like(logvar))
+      # draw e from N(O, I)
+      z = mu + torch.exp(0.5 * logvar)
+      return z
       
       

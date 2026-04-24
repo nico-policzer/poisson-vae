@@ -21,6 +21,7 @@ class PoissonVAEModule(pl.LightningModule):
         beta: float,
         decoder_num_layers: int, 
         encoder_num_layers: int,
+        hidden_size: int,
     ) -> None:
 
         super().__init__()
@@ -40,7 +41,8 @@ class PoissonVAEModule(pl.LightningModule):
             num_neurons=num_neurons,
             encoder_num_layers=encoder_num_layers,
             decoder_num_layers=decoder_num_layers,
-            latent_dim=latent_dim
+            latent_dim=latent_dim,
+            hidden_size=hidden_size,
         )
 
     @staticmethod

@@ -215,39 +215,6 @@ class AllenDatasetLoader:
         return_dict[metric] = torch.from_numpy(dataset[metric][:]).float()
       return return_dict
       
-class AllenSpikes:
-    def __init__(self, data):
-        self.data = data
-
-    def __getitem__(self, idx):
-        return self.data[idx]
-
-    def __len__(self):
-        return self.data.shape[0]
-
-
-class AllenTarget:
-    def __init__(self, data, id, normalize):
-        if normalize:
-            data = DataHelpers.normalize(data)
-        self.data = data
-        self.id = id
-
-    def get_id(self):
-        return self.id
-
-    def __getitem__(self, idx):
-        return self.data[idx]
-
-    def __len__(self):
-        return self.data.shape[0]
-      
-    def is_eq(self, val):
-      return self.data == val
-      
-    
-    def not_nan(self):
-      return ~torch.isnan(self.data)
 
 class AllenDataset(Dataset):
     def __init__(
@@ -271,14 +238,15 @@ class AllenDataset(Dataset):
           session_id
       ) 
       
-      self.spikes = AllenSpikes(self.data_loader.load_spikes())
+      self.spikes = self.data_loader.load_spikes()
       
       for target in target_names:
-          self.targets[target] = AllenTarget(self.data_loader.load_behaviour(target), target, normalize=False)
+          self.targets[target] = self.data_loader.load_behaviour(target)
+          # self.targets[target][self.targets[target].isnan()] = -1
+      
       # Keep only samples where orientation is available (not NaN).
       print("Note: Filtering for only samples where drifting grating was shown.")
-      valid_targets = self.targets['orientation'].not_nan().squeeze(-1)
-      
+      valid_targets = ~ self.targets['orientation'].isnan().squeeze()
       
       for target_name in self.targets.keys():
         self.targets[target_name] = self.targets[target_name][valid_targets]
