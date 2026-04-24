@@ -29,10 +29,11 @@ class PoissonVAEModule(pl.LightningModule):
             if self.hparams.if_cuda
             else {}
         )
+        
+        self.latent_dim = latent_dim
 
         self.poisson_loss = nn.PoissonNLLLoss(log_input=False)
-        self.kl_loss = None # TODO
-        
+        self.num_neurons = num_neurons
         self.model = PoissonVAE(
             num_neurons=num_neurons,
             encoder_num_layers=encoder_num_layers,
@@ -54,15 +55,34 @@ class PoissonVAEModule(pl.LightningModule):
     def training_step(self, batch, batch_idx):
         losses = self.step(batch)
         train_loss = 0
-        # TODO: return train loss
+        # TODO: possibly add beta VAE control
+        beta = 1
         train_loss += losses["p_nll"] 
+        train_loss += beta * losses['kl']
 
         self.log(
             "train_loss",
             train_loss,
             on_step=False,
             on_epoch=True,
-            prog_bar=False,
+            prog_bar=True,
+            logger=True,
+        )
+        
+        self.log(
+            "p_nll_train",
+            losses['p_nll'],
+            on_step=False,
+            on_epoch=True,
+            prog_bar=True,
+            logger=True,
+        )
+        self.log(
+            "kl_train",
+            losses['kl'],
+            on_step=False,
+            on_epoch=True,
+            prog_bar=True,
             logger=True,
         )
 
@@ -71,26 +91,45 @@ class PoissonVAEModule(pl.LightningModule):
     def step(self, batch, compute_bps=False):
         losses = {}
 
-        rate_preds, mu, var = self.model(batch['spikes'])
-        
-        # TODO: kl diveregence of mu and var with p(z) = N(O, I)
-        # TODO: poisson NLL of batch['spikes'] with rate_preds
+        rate_preds, mu, logvar = self.model(batch['spikes'])
         
         # TODO: actually code the poisson loss myself for lols
         losses['p_nll'] =  self.poisson_loss(rate_preds, batch['spikes'])
+        
+        # TODO: db check this is actually right for KL
+        trace = torch.sum(torch.exp(logvar), dim=1)
+        log_deter = torch.sum(logvar, dim=1)
+        kl = torch.mean(0.5 * (torch.sum(mu ** 2, dim=1) + trace - log_deter - self.latent_dim))
+        losses['kl'] = kl
         return losses
 
     def validation_step(self, batch, batch_idx):
         losses = self.step(batch)
         val_loss = 0
         val_loss += losses["p_nll"] 
-        # TODO: return val loss
+        val_loss -= losses['kl']
         self.log(
             "val_loss",
             val_loss,
             on_step=False,
             on_epoch=True,
             prog_bar=True,
+            logger=True,
+        )
+        self.log(
+            "p_nll_val",
+            losses['p_nll'],
+            on_step=False,
+            on_epoch=True,
+            prog_bar=False,
+            logger=True,
+        )
+        self.log(
+            "kl_val",
+            losses['kl'],
+            on_step=False,
+            on_epoch=True,
+            prog_bar=False,
             logger=True,
         )
         return val_loss

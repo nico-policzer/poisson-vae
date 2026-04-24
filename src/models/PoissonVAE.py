@@ -94,15 +94,14 @@ class PoissonVAE(nn.Module):
         self.soft_plus = torch.nn.Softplus()
 
     def forward(self, batch):
-      # TODO: make this parameterize the entire dist (both mu and sigma network )
-      mu, var = self.encoder(batch)
+      mu, logvar = self.encoder(batch)
       
-      # TODO: reparameterize here - sample latents from 
-      # mu and var but without using randomness in mu and var
-      z = mu # TODO - reparam
+      e = torch.normal(torch.zeros_like(mu), torch.ones_like(logvar))
+      # draw e from N(O, I)
+      z = mu + torch.exp(0.5 * logvar)
       # we use softplus as rates are always > 0
       rate_preds = self.soft_plus(self.decoder(z))
       
-      return rate_preds, mu, var
+      return rate_preds, mu, logvar
       
       
