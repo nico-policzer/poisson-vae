@@ -20,7 +20,6 @@ class MLPDecoder(torch.nn.Module):
       self.encoder = MLP(decoder_dims)
 
     def forward(self, x):
-      print('mlp decoder')
       return self.encoder(x)
 
 class MLP(torch.nn.Module):
@@ -55,7 +54,6 @@ class MLPEncoder(torch.nn.Module):
       )
 
       self.encoder = MLP(encoder_dims)
-    print('mlp encoder')
     def forward(self, x):
       return self.encoder(x)
     
@@ -74,7 +72,6 @@ class VAEEncoder(torch.nn.Module):
       self.var_net =  MLPEncoder(latent_dim, num_neurons, num_layers)
       
   def forward(self, x):
-    print('vae encoder')
     return self.mu_net(x), self.var_net(x)
 
 class PoissonVAE(nn.Module):

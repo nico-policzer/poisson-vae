@@ -55,7 +55,7 @@ class PoissonVAEModule(pl.LightningModule):
         losses = self.step(batch)
         train_loss = 0
         # TODO: return train loss
-        train_loss += losses["reconstruction"] 
+        train_loss += losses["p_nll"] 
 
         self.log(
             "train_loss",
@@ -83,6 +83,7 @@ class PoissonVAEModule(pl.LightningModule):
     def validation_step(self, batch, batch_idx):
         losses = self.step(batch)
         val_loss = 0
+        val_loss += losses["p_nll"] 
         # TODO: return val loss
         self.log(
             "val_loss",

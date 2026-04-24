@@ -1,0 +1,8 @@
+*.*~
+*~
+__pycache__
+logs
+fast-kan
+datasets/*
+env
+loaded_datasets/*
