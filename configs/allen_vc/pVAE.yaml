@@ -24,13 +24,13 @@ behaviour_dims:
 
 
 # cv_folds: 5
+beta: 1
 
 encoder_num_layers: 3
 decoder_num_layers: 3
 
 epochs: 100
 
-num_layers: 5
 num_neurons: 672
 
 latent_dim: 16
