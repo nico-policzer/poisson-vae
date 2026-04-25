@@ -1,0 +1,40 @@
+lr: 0.0001
+if_cuda: false
+gamma: 0.5
+log_dir: logs/logs
+train_batch: 512
+val_batch: 256
+test_batch: 256
+num_workers: 0
+lr_schedule:
+- 20
+- 50
+- 100
+- 300
+num_gpus: 0
+data_filepath: ./datasets/allen_vc
+dataset: allen_vc
+session_id: 756029989
+behaviours:
+- speed
+- pupil_size
+- orientation
+- temporal_frequency
+behaviour_dims:
+  speed: 1
+  pupil_size: 1
+  orientation: 1
+  temporal_frequency: 1
+beta: 1
+hidden_size: 150
+encoder_num_layers: 4
+decoder_num_layers: 3
+epochs: 150
+num_neurons: 672
+latent_dim: 4
+smoothing_constant: 0.0
+bin_width: 50
+normalize_spikes: false
+normalize_targets: false
+weight_decay: 0.0
+free_bits: 1

@@ -1,4 +1,3 @@
-from src.constants import DEFAULT_BEHAVIOUR_DIMS
 import torch
 from torch import nn
 import torch.nn.functional as F
@@ -22,6 +21,8 @@ class PoissonVAEModule(pl.LightningModule):
         decoder_num_layers: int, 
         encoder_num_layers: int,
         hidden_size: int,
+        linear: bool,
+        lambda_fb: float,
     ) -> None:
 
         super().__init__()
@@ -32,6 +33,7 @@ class PoissonVAEModule(pl.LightningModule):
             else {}
         )
         
+        self.lambda_fb = lambda_fb
         self.latent_dim = latent_dim
 
         self.poisson_loss = nn.PoissonNLLLoss(log_input=False)
@@ -43,6 +45,7 @@ class PoissonVAEModule(pl.LightningModule):
             decoder_num_layers=decoder_num_layers,
             latent_dim=latent_dim,
             hidden_size=hidden_size,
+            linear=linear
         )
 
     @staticmethod
@@ -59,7 +62,6 @@ class PoissonVAEModule(pl.LightningModule):
     def training_step(self, batch, batch_idx):
         losses = self.step(batch)
         train_loss = 0
-        # TODO: possibly add beta VAE control
         train_loss += losses["p_nll"] 
         train_loss += self.beta * losses['kl']
 
@@ -77,7 +79,7 @@ class PoissonVAEModule(pl.LightningModule):
             losses['p_nll'],
             on_step=False,
             on_epoch=True,
-            prog_bar=False,
+            prog_bar=True,
             logger=True,
         )
         self.log(
@@ -85,7 +87,7 @@ class PoissonVAEModule(pl.LightningModule):
             losses['kl'],
             on_step=False,
             on_epoch=True,
-            prog_bar=False,
+            prog_bar=True,
             logger=True,
         )
         
@@ -106,15 +108,15 @@ class PoissonVAEModule(pl.LightningModule):
 
         rate_preds, mu, logvar = self.model(batch['spikes'])
         
-        # TODO: actually code the poisson loss myself for lols
         losses['p_nll'] =  self.poisson_loss(rate_preds, batch['spikes'])
         
         losses['bps'] = self.bits_per_spike(rate_preds, batch['spikes'])
         
-        # TODO: db check this is actually right for KL
-        trace = torch.sum(torch.exp(logvar), dim=1)
-        log_deter = torch.sum(logvar, dim=1)
-        kl = torch.mean(0.5 * (torch.sum(mu ** 2, dim=1) + trace - log_deter - self.latent_dim))
+        kl_per_dim = 0.5 * (mu**2 + torch.exp(logvar) - logvar - 1)
+        
+        kl_free_bits = torch.maximum(kl_per_dim.mean(0), torch.tensor(self.lambda_fb))
+        
+        kl = kl_free_bits.sum()
         losses['kl'] = kl
         return losses
 

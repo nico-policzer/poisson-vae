@@ -83,6 +83,8 @@ def load_module_from_config(cfg):
         decoder_num_layers=cfg.decoder_num_layers,
         encoder_num_layers=cfg.encoder_num_layers,
         hidden_size=cfg.hidden_size,
+        linear=cfg.linear if 'linear' in cfg else False,
+        lambda_fb=cfg.free_bits if 'free_bits' in cfg else 0.0
     )
     return module
 

@@ -1,6 +1,6 @@
-lr: 0.001
+lr: 0.0001
 if_cuda: False
-gamma: 1
+gamma: 0.5
 log_dir: 'logs/logs'
 train_batch: 512
 val_batch: 256
@@ -22,18 +22,18 @@ behaviour_dims:
   orientation: 1
   temporal_frequency: 1
 
-
-# cv_folds: 5
 beta: 1
 
-encoder_num_layers: 3
-decoder_num_layers: 3
+hidden_size: 150
 
-epochs: 100
+encoder_num_layers: 4
+decoder_num_layers: 4
+
+epochs: 150
 
 num_neurons: 672
 
-latent_dim: 16
+latent_dim: 4
 
 smoothing_constant: 0.0
 bin_width: 50

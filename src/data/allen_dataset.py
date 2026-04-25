@@ -6,7 +6,6 @@ from nlb_tools.nwb_interface import NWBDataset
 from nlb_tools.make_tensors import make_train_input_tensors
 from pathlib import Path
 import os
-from .data_helpers import DataHelpers
 from allensdk.brain_observatory.ecephys.ecephys_project_cache import EcephysProjectCache
 
 import pandas as pd
@@ -242,16 +241,16 @@ class AllenDataset(Dataset):
       
       for target in target_names:
           self.targets[target] = self.data_loader.load_behaviour(target)
-          # self.targets[target][self.targets[target].isnan()] = -1
+          self.targets[target][self.targets[target].isnan()] = -1
       
       # Keep only samples where orientation is available (not NaN).
-      print("Note: Filtering for only samples where drifting grating was shown.")
-      valid_targets = ~ self.targets['orientation'].isnan().squeeze()
+      # print("Note: Filtering for only samples where drifting grating was shown.")
+      # valid_targets = ~ self.targets['orientation'].isnan().squeeze()
       
-      for target_name in self.targets.keys():
-        self.targets[target_name] = self.targets[target_name][valid_targets]
+      # for target_name in self.targets.keys():
+      #   self.targets[target_name] = self.targets[target_name][valid_targets]
          
-      self.spikes = self.spikes[valid_targets]
+      # self.spikes = self.spikes[valid_targets]
 
     def __len__(self):
         return len(self.spikes)
